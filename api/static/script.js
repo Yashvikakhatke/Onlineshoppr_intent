@@ -1,9 +1,7 @@
-// This file handles form submission and API call to /predict endpoint
 
 document.getElementById('prediction-form').addEventListener('submit', async function(e) {
-    e.preventDefault(); // prevent default form submission
+    e.preventDefault();
 
-    // collect all form values into an object
     const data = {
         Administrative: parseInt(document.getElementById('Administrative').value),
         Administrative_Duration: parseFloat(document.getElementById('Administrative_Duration').value),
@@ -21,34 +19,46 @@ document.getElementById('prediction-form').addEventListener('submit', async func
         Region: parseInt(document.getElementById('Region').value),
         TrafficType: parseInt(document.getElementById('TrafficType').value),
         VisitorType: parseInt(document.getElementById('VisitorType').value),
-        Weekend: parseInt(document.getElementById('Weekend').value),
+        Weekend: parseInt(document.getElementById('Weekend').value)
     };
 
-    const resultDiv = document.getElementById('result'); // get result div
-    resultDiv.className = 'result'; // reset classes
-    resultDiv.textContent = 'Predicting...'; // show loading text
-    resultDiv.classList.remove('hidden'); // show result div
+    const resultDiv = document.getElementById('result');
+    resultDiv.className = 'result';
+    resultDiv.textContent = 'Predicting...';
+    resultDiv.classList.remove('hidden');
 
     try {
-        // call predict API endpoint
         const response = await fetch('/predict', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
 
-        const result = await response.json(); // parse response
+        const result = await response.json();
 
-        // display result based on prediction
+        if (!response.ok) {
+            throw new Error(result.detail || 'Prediction API failed');
+        }
+
+        if (
+            typeof result.prediction !== 'number' ||
+            typeof result.probability !== 'number' ||
+            typeof result.message !== 'string'
+        ) {
+            throw new Error('Invalid prediction response: ' + JSON.stringify(result));
+        }
+
+        const probability = (result.probability * 100).toFixed(1);
+
         if (result.prediction === 1) {
-            resultDiv.classList.add('purchase'); // green style
-            resultDiv.innerHTML = `✅ ${result.message} <br><small>Probability: ${(result.probability * 100).toFixed(1)}%</small>`;
+            resultDiv.classList.add('purchase');
+            resultDiv.innerHTML = `✅ ${result.message}<br><small>Probability: ${probability}%</small>`;
         } else {
-            resultDiv.classList.add('no-purchase'); // red style
-            resultDiv.innerHTML = `❌ ${result.message} <br><small>Probability: ${(result.probability * 100).toFixed(1)}%</small>`;
+            resultDiv.classList.add('no-purchase');
+            resultDiv.innerHTML = `❌ ${result.message}<br><small>Probability: ${probability}%</small>`;
         }
 
     } catch (error) {
-        resultDiv.textContent = 'Error: ' + error.message; // show error
+        resultDiv.textContent = 'Prediction Error: ' + error.message;
     }
-}); 
+})
